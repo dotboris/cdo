@@ -142,6 +142,27 @@ fn test_pass_all_flags() -> Result<()> {
 }
 
 #[test]
+fn test_pass_own_flags_right_after_command() -> Result<()> {
+    let workdir = tempfile::tempdir()?;
+
+    let run_dir = workdir.path().join("directory-to-run-in");
+    fs::create_dir(&run_dir)?;
+
+    for flag in ["--help", "--version", "-h", "-V", "--"] {
+        Command::new(cargo::cargo_bin!("cdo"))
+            .arg(&run_dir)
+            .arg("echo")
+            // echo has its own --help and --version when they are the only argument
+            .args([flag, "foo"])
+            .assert()
+            .success()
+            .stdout(format!("{flag} foo\n"));
+    }
+
+    Ok(())
+}
+
+#[test]
 fn test_crash_when_command_not_found() -> Result<()> {
     let workdir = tempfile::tempdir()?;
 
