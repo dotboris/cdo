@@ -8,15 +8,14 @@ pub struct Cli {
     #[arg(help = "The directory to run the command in")]
     directory: PathBuf,
 
-    #[arg(help = "The command to run")]
-    command: String,
-
+    // The command and its arguments share one list so that clap stops looking for
+    // its own flags as soon as it has read the command
     #[arg(
         trailing_var_arg = true,
-        allow_hyphen_values = true,
-        help = "The arguments to pass to the command"
+        required = true,
+        help = "The command to run and the arguments to pass to it"
     )]
-    args: Vec<String>,
+    command: Vec<String>,
 }
 
 fn main() -> Result<()> {
@@ -24,12 +23,13 @@ fn main() -> Result<()> {
     env::set_current_dir(&cli.directory)
         .with_context(|| format!("Failed to change directory to {}", cli.directory.display()))?;
 
-    let error = Command::new(&cli.command).args(&cli.args).exec();
+    let (command, args) = (&cli.command[0], &cli.command[1..]);
+    let error = Command::new(command).args(args).exec();
     Err(error).with_context(|| {
         format!(
             "Failed to execute {} with arguments {:?} in directory {}",
-            cli.command,
-            cli.args,
+            command,
+            args,
             cli.directory.display()
         )
     })
